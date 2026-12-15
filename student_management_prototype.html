@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student Management System</title>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--ink:#17243a;--muted:#718096;--line:#e5eaf1;--blue:#315ee8;--soft:#edf2ff;--red:#d94343;--green:#16845b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{max-width:1120px;margin:auto;padding:28px 20px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}.brand{display:flex;gap:13px;align-items:center}.logo{width:48px;height:48px;border-radius:14px;background:var(--blue);color:white;display:grid;place-items:center;font-size:24px}.muted{color:var(--muted)}h1{font-size:24px;margin:0}h2{font-size:18px;margin:0 0 16px}.sub{font-size:13px;color:var(--muted)}button{border:0;border-radius:9px;padding:10px 15px;font-weight:650;cursor:pointer}.primary{background:var(--blue);color:white}.secondary{background:#f0f3f8;color:var(--ink)}.danger{background:#fff0f0;color:var(--red)}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-bottom:20px}.card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:19px;box-shadow:0 4px 15px #1b31500a}.statlabel{font-size:13px;color:var(--muted)}.statnum{font-size:30px;font-weight:750;margin-top:4px}.tabs{display:flex;gap:8px;margin-bottom:15px}.tab{background:transparent;color:var(--muted)}.tab.active{background:var(--soft);color:var(--blue)}.toolbar{display:flex;gap:12px;justify-content:space-between;align-items:center;margin-bottom:14px}.search{max-width:360px;width:100%}input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:9px;font:inherit;background:white;color:var(--ink)}input:focus{outline:2px solid #b9c9ff;border-color:var(--blue)}.tablewrap{overflow:auto;padding:0}.tablewrap table{width:100%;border-collapse:collapse;min-width:680px}th,td{text-align:left;padding:13px 16px;border-bottom:1px solid var(--line);font-size:14px}th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em;background:#fafbfd}tr:last-child td{border-bottom:0}.actions{display:flex;gap:6px}.actions button{padding:7px 10px;font-size:12px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:15px}.field{display:grid;gap:6px;font-size:13px;font-weight:650}.full{grid-column:1/-1}.formactions{display:flex;gap:9px;margin-top:18px}.hidden{display:none!important}.notice{font-size:13px;margin-top:10px;min-height:20px;color:var(--red)}.empty{text-align:center;padding:35px;color:var(--muted)}.footer{text-align:center;color:var(--muted);font-size:12px;margin-top:22px}@media(max-width:650px){.wrap{padding:20px 13px}.stats{gap:8px}.card{padding:13px}.statnum{font-size:24px}.top{align-items:flex-start}h1{font-size:20px}.toolbar{align-items:stretch;flex-direction:column}.search{max-width:none}.formgrid{grid-template-columns:1fr}.full{grid-column:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><div class="brand"><div class="logo">🎓</div><div><h1>Student Management System</h1><div class="sub">Manage student records in one place</div></div></div><div class="sub">● Prototype</div></header>
+<section class="stats">
+ <div class="card"><div class="statlabel">Total Students</div><div class="statnum" id="total">0</div></div>
+ <div class="card"><div class="statlabel">Average Marks</div><div class="statnum" id="average">0.0</div></div>
+ <div class="card"><div class="statlabel">Courses</div><div class="statnum" id="courses">0</div></div>
+</section>
+<nav class="tabs"><button class="tab active" id="listTab">Student Records</button><button class="tab" id="addTab">＋ Add Student</button></nav>
+<section id="listPanel" class="card">
+ <div class="toolbar"><div><h2 style="margin:0">All Students</h2><div class="sub" id="count">0 records</div></div><div style="display:flex;gap:9px;flex:1;justify-content:flex-end"><input class="search" id="search" placeholder="Search ID, name or course…"><button class="primary" id="newBtn">＋ Add</button></div></div>
+ <div class="tablewrap"><table><thead><tr><th>Student ID</th><th>Name</th><th>Age</th><th>Course</th><th>Marks</th><th>Actions</th></tr></thead><tbody id="rows"></tbody></table><div id="empty" class="empty hidden">No student records found.</div></div>
+</section>
+<section id="formPanel" class="card hidden">
+ <h2 id="formTitle">Add New Student</h2>
+ <form id="studentForm"><div class="formgrid">
+  <label class="field">Student ID<input id="sid" required placeholder="e.g. ST101"></label>
+  <label class="field">Full Name<input id="name" required placeholder="Student name"></label>
+  <label class="field">Age<input id="age" type="number" min="1" step="1" required placeholder="Age"></label>
+  <label class="field">Course<input id="course" required placeholder="e.g. CSE"></label>
+  <label class="field full">Marks (0–100)<input id="marks" type="number" min="0" max="100" step="0.01" required placeholder="Enter marks"></label>
+ </div><div class="notice" id="error"></div><div class="formactions"><button class="primary" id="saveBtn" type="submit">Save Student</button><button class="secondary" type="button" id="cancelBtn">Cancel</button></div></form>
+</section>
+<div class="footer">Student Management System · Data is saved in this browser using local storage.</div>
+</div>
+<script>
+const KEY='student-management-prototype-v1';
+let students=JSON.parse(localStorage.getItem(KEY)||'[]'),editingId=null;
+const $=id=>document.getElementById(id);
+function persist(){localStorage.setItem(KEY,JSON.stringify(students));render()}
+function show(which){$('listPanel').classList.toggle('hidden',which!=='list');$('formPanel').classList.toggle('hidden',which!=='form');$('listTab').classList.toggle('active',which==='list');$('addTab').classList.toggle('active',which==='form')}
+function resetForm(){editingId=null;$('studentForm').reset();$('sid').disabled=false;$('formTitle').textContent='Add New Student';$('saveBtn').textContent='Save Student';$('error').textContent=''}
+function openAdd(){resetForm();show('form');$('sid').focus()}
+function render(){
+ $('total').textContent=students.length;
+ $('average').textContent=students.length?(students.reduce((a,s)=>a+Number(s.marks),0)/students.length).toFixed(1):'0.0';
+ $('courses').textContent=new Set(students.map(s=>s.course.toLowerCase())).size;
+ const q=$('search').value.trim().toLowerCase(),filtered=students.filter(s=>Object.values(s).some(v=>String(v).toLowerCase().includes(q)));
+ $('count').textContent=`Showing ${filtered.length} of ${students.length} records`;
+ $('rows').innerHTML=filtered.map(s=>`<tr><td><b>${esc(s.student_id)}</b></td><td>${esc(s.name)}</td><td>${esc(s.age)}</td><td>${esc(s.course)}</td><td>${esc(s.marks)}</td><td><div class="actions"><button class="secondary" data-edit="${esc(s.student_id)}">Edit</button><button class="danger" data-del="${esc(s.student_id)}">Delete</button></div></td></tr>`).join('');
+ $('empty').classList.toggle('hidden',filtered.length!==0);
+}
+function esc(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('listTab').onclick=()=>show('list');$('addTab').onclick=openAdd;$('newBtn').onclick=openAdd;$('cancelBtn').onclick=()=>{resetForm();show('list')};$('search').oninput=render;
+$('rows').onclick=e=>{
+ const edit=e.target.closest('[data-edit]'),del=e.target.closest('[data-del]');
+ if(edit){const s=students.find(x=>x.student_id===edit.dataset.edit);if(!s)return;editingId=s.student_id;$('sid').value=s.student_id;$('sid').disabled=true;$('name').value=s.name;$('age').value=s.age;$('course').value=s.course;$('marks').value=s.marks;$('formTitle').textContent='Update Student';$('saveBtn').textContent='Update Student';$('error').textContent='';show('form')}
+ if(del){const id=del.dataset.del;if(confirm(`Delete student ${id}?`)){students=students.filter(s=>s.student_id!==id);persist()}}
+};
+$('studentForm').onsubmit=e=>{
+ e.preventDefault();const sid=$('sid').value.trim(),name=$('name').value.trim(),age=Number($('age').value),course=$('course').value.trim(),marks=Number($('marks').value);
+ if(!sid||!name||!course||!Number.isInteger(age)||age<=0||!Number.isFinite(marks)||marks<0||marks>100){$('error').textContent='Enter a valid ID, name, positive whole-number age, course and marks from 0 to 100.';return}
+ if(!editingId&&students.some(s=>s.student_id.toLowerCase()===sid.toLowerCase())){$('error').textContent='Student ID already exists.';return}
+ const record={student_id:sid,name,age:String(age),course,marks:String(marks)};
+ if(editingId){const i=students.findIndex(s=>s.student_id===editingId);students[i]=record}else students.push(record);
+ resetForm();$('search').value='';persist();show('list');
+};
+render();
+</script>
+</body></html>
